@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5bea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1b2430;--mute:#6b7787;--line:#dbe1e8;--acc:#2f5bea;--accink:#fff;--ok:#1f9d68;--warn:#d98a1c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--mute:#93a0b1;--line:#2b3441;--acc:#6f8fff;--accink:#10151c;--ok:#3fcf92;--warn:#f0a940;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--mute:#93a0b1;--line:#2b3441;--acc:#6f8fff;--accink:#10151c;--ok:#3fcf92;--warn:#f0a940;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.45}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.02em}
+.date{color:var(--mute);font-size:14px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px}
+.chip b{font-weight:800}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:800px){.grid{grid-template-columns:1fr 1fr}.timer{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:17px;margin:0 0 12px;font-weight:600}
+.timer{display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center}
+.ring{position:relative;width:200px;height:200px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sub{font-size:12px;color:var(--mute);max-width:140px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctrl{display:flex;flex-direction:column;gap:12px;min-width:240px;flex:1;max-width:420px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--ink)}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;width:100%}
+input[type=number]{width:84px}
+.add{display:flex;gap:8px;margin-bottom:10px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .txt{flex:1;min-width:0;word-break:break-word}
+li.done .txt{text-decoration:line-through;color:var(--mute)}
+.meta{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.x{border:0;background:none;color:var(--mute);padding:4px 8px}
+.play{padding:4px 10px;font-size:13px}
+.dots{display:flex;gap:4px}
+.dot{width:14px;height:14px;border-radius:4px;background:var(--line)}
+.dot.y{background:var(--ok)}
+.streak{font-size:12px;color:var(--warn);font-weight:600;min-width:52px;text-align:right}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.foot{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Focus Hub</h1><div class="date" id="date"></div></div>
+    <div class="stats" id="stats"></div>
+  </header>
+  <div class="grid">
+    <section class="card timer" aria-label="Focus timer">
+      <div class="ring">
+        <svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg>
+        <div class="t"><div class="time" id="time">25:00</div><div class="sub" id="what">Pick a task</div></div>
+      </div>
+      <div class="ctrl">
+        <h2 style="margin:0">Focus timer</h2>
+        <select id="taskSel" aria-label="Task to focus on"></select>
+        <div class="row" id="presets"></div>
+        <div class="row">
+          <button class="pri" id="go">Start</button>
+          <button id="reset">Reset</button>
+          <input type="number" id="custom" min="1" max="240" placeholder="min" aria-label="Custom minutes">
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="To-do list">
+      <h2>Today’s tasks</h2>
+      <div class="add"><input type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><button class="pri" id="taskAdd">Add</button></div>
+      <ul id="tasks"></ul>
+      <div class="foot"><span id="taskCount"></span><button class="x" id="clearDone">Clear completed</button></div>
+    </section>
+
+    <section class="card" aria-label="Habit tracker">
+      <h2>Daily habits</h2>
+      <div class="add"><input type="text" id="habIn" placeholder="Add a habit" aria-label="New habit"><button class="pri" id="habAdd">Add</button></div>
+      <ul id="habits"></ul>
+      <div class="foot"><span>Last 7 days, oldest on the left</span></div>
+    </section>
+  </div>
+</div>
+<script>
+const KEY='focushub.v1';
+const $=id=>document.getElementById(id);
+const dkey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const today=()=>dkey(new Date());
+const uid=()=>Math.random().toString(36).slice(2,9);
+let S={tasks:[],habits:[],log:{},dur:25,taskId:'',t:{running:false,startedAt:0,accum:0,total:25*60}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const human=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'};
+
+/* timer */
+const elapsed=()=>S.t.accum+(S.t.running?(Date.now()-S.t.startedAt)/1000:0);
+function commit(){
+  if(!S.t.running)return;
+  const d=(Date.now()-S.t.startedAt)/1000;
+  S.t.accum+=d;S.t.running=false;
+  const k=today();S.log[k]=(S.log[k]||0)+d;
+  const tk=S.tasks.find(x=>x.id===S.taskId);if(tk)tk.secs=(tk.secs||0)+d;
+}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=660;g.gain.value=.15;o.start();o.stop(a.currentTime+.5)}catch(e){}}
+function startTimer(){
+  if(S.t.accum>=S.t.total){S.t.accum=0}
+  S.t.running=true;S.t.startedAt=Date.now();save();render();
+}
+function toggle(){S.t.running?(commit(),save(),render()):startTimer()}
+function setDur(m){
+  if(S.t.running)commit();
+  S.dur=m;S.t.total=m*60;S.t.accum=0;save();render();
+}
+function tick(){
+  if(S.t.running&&elapsed()>=S.t.total){commit();S.t.accum=S.t.total;save();beep();renderLists();}
+  const rem=S.t.total-elapsed();
+  $('time').textContent=fmt(rem);
+  $('arc').style.strokeDashoffset=565.5*(elapsed()/S.t.total||0);
+  $('go').textContent=S.t.running?'Pause':(S.t.accum>0&&S.t.accum<S.t.total?'Resume':'Start');
+  document.title=S.t.running?fmt(rem)+' · Focus Hub':'Focus Hub';
+  const tk=S.tasks.find(x=>x.id===S.taskId);
+  $('what').textContent=tk?tk.text:'No task selected';
+  renderStats();
+}
+
+/* tasks */
+function addTask(){const v=$('taskIn').value.trim();if(!v)return;S.tasks.push({id:uid(),text:v,done:false,secs:0});$('taskIn').value='';save();render()}
+/* habits */
+function addHabit(){const v=$('habIn').value.trim();if(!v)return;S.habits.push({id:uid(),name:v,days:{}});$('habIn').value='';save();render()}
+function streak(h){let n=0,d=new Date();if(!h.days[dkey(d)])d.setDate(d.getDate()-1);while(h.days[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+
+function renderStats(){
+  const td=S.tasks.filter(t=>t.done).length;
+  const hd=S.habits.filter(h=>h.days[today()]).length;
+  const live=S.t.running?(Date.now()-S.t.startedAt)/1000:0;
+  $('stats').innerHTML=
+   `<span class="chip"><b>${td}/${S.tasks.length}</b> tasks</span>`+
+   `<span class="chip"><b>${hd}/${S.habits.length}</b> habits</span>`+
+   `<span class="chip"><b>${human((S.log[today()]||0)+live)}</b> focused today</span>`;
+}
+function renderLists(){
+  const ul=$('tasks');
+  ul.innerHTML=S.tasks.length?'':'<div class="empty">Nothing planned yet. Add your first task above.</div>';
+  S.tasks.forEach(t=>{
+    const li=document.createElement('li');if(t.done)li.className='done';
+    li.innerHTML=`<input type="checkbox" ${t.done?'checked':''} aria-label="Done"><span class="txt">${esc(t.text)}</span><span class="meta">${t.secs?human(t.secs):''}</span><button class="play" title="Focus on this task">Focus</button><button class="x" aria-label="Delete task">✕</button>`;
+    li.querySelector('input').onchange=e=>{t.done=e.target.checked;save();render()};
+    li.querySelector('.play').onclick=()=>{if(S.t.running)commit();S.taskId=t.id;save();render();if(S.t.accum>=S.t.total)S.t.accum=0;startTimer()};
+    li.querySelector('.x').onclick=()=>{if(S.taskId===t.id)S.taskId='';S.tasks=S.tasks.filter(x=>x!==t);save();render()};
+    ul.appendChild(li);
+  });
+  $('taskCount').textContent=S.tasks.filter(t=>!t.done).length+' left';
+  const hu=$('habits');
+  hu.innerHTML=S.habits.length?'':'<div class="empty">No habits yet. Start with one small daily action.</div>';
+  S.habits.forEach(h=>{
+    const li=document.createElement('li');
+    let dots='';for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dots+=`<span class="dot ${h.days[dkey(d)]?'y':''}"></span>`}
+    const s=streak(h);
+    li.innerHTML=`<input type="checkbox" ${h.days[today()]?'checked':''} aria-label="Done today"><span class="txt">${esc(h.name)}</span><span class="dots">${dots}</span><span class="streak">${s?s+' day'+(s>1?'s':''):''}</span><button class="x" aria-label="Delete habit">✕</button>`;
+    li.querySelector('input').onchange=e=>{e.target.checked?h.days[today()]=1:delete h.days[today()];save();render()};
+    li.querySelector('.x').onclick=()=>{S.habits=S.habits.filter(x=>x!==h);save();render()};
+    hu.appendChild(li);
+  });
+}
+function renderControls(){
+  const sel=$('taskSel');
+  sel.innerHTML='<option value="">No task (free focus)</option>'+S.tasks.filter(t=>!t.done||t.id===S.taskId).map(t=>`<option value="${t.id}" ${t.id===S.taskId?'selected':''}>${esc(t.text)}</option>`).join('');
+  const p=$('presets');p.innerHTML='';
+  [15,25,50].forEach(m=>{const b=document.createElement('button');b.textContent=m+' min';if(S.dur===m)b.className='on';b.onclick=()=>setDur(m);p.appendChild(b)});
+}
+function render(){renderControls();renderLists();tick()}
+
+$('go').onclick=toggle;
+$('reset').onclick=()=>{commit();S.t.accum=0;save();render()};
+$('taskSel').onchange=e=>{if(S.t.running)commit();S.taskId=e.target.value;save();render()};
+$('custom').onkeydown=e=>{if(e.key==='Enter'){const m=parseInt(e.target.value,10);if(m>0&&m<=240){setDur(m);e.target.value=''}}};
+$('taskAdd').onclick=addTask;$('habAdd').onclick=addHabit;
+$('taskIn').onkeydown=e=>{if(e.key==='Enter')addTask()};
+$('habIn').onkeydown=e=>{if(e.key==='Enter')addHabit()};
+$('clearDone').onclick=()=>{S.tasks=S.tasks.filter(t=>!t.done);save();render()};
+$('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+if(S.t.running&&elapsed()>=S.t.total){/* finished while away */const over=elapsed()-S.t.total;S.t.startedAt=Date.now()-(S.t.total-S.t.accum)*1000;commit();S.t.accum=S.t.total;save()}
+render();setInterval(tick,500);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
